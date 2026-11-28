@@ -7,6 +7,7 @@
 // Storage: kept in localStorage until an RFQ server exists.
 import { maskContacts } from './mask';
 import type { KV } from './reports';
+import { cryptoRand } from './id';
 
 export const BUYER_INCOTERMS = ['FOB', 'CIF', 'DDP'] as const;
 export type BuyerIncoterm = (typeof BUYER_INCOTERMS)[number];
@@ -142,7 +143,7 @@ export function isClosed(rfq: Pick<StoredRfq, 'quoteDeadline'>, now = new Date()
   return now.getTime() > Date.parse(`${rfq.quoteDeadline}T23:59:59Z`);
 }
 
-export function buildRfq(i: RfqInput, now = new Date(), rand = Math.random): { ok: true; rfq: StoredRfq } | { ok: false; errors: FieldError[] } {
+export function buildRfq(i: RfqInput, now = new Date(), rand = cryptoRand): { ok: true; rfq: StoredRfq } | { ok: false; errors: FieldError[] } {
   const e: FieldError[] = [];
   const req = (field: string, v: string | undefined) => { if (!v || !v.trim()) e.push({ field, code: 'required' }); };
   req('title', i.title); req('category', i.category); req('unit', i.unit);
@@ -177,7 +178,7 @@ export function buildRfq(i: RfqInput, now = new Date(), rand = Math.random): { o
   };
 }
 
-export function buildQuote(i: QuoteInput, rfq: StoredRfq, now = new Date(), rand = Math.random): { ok: true; quote: StoredQuote } | { ok: false; errors: FieldError[] } {
+export function buildQuote(i: QuoteInput, rfq: StoredRfq, now = new Date(), rand = cryptoRand): { ok: true; quote: StoredQuote } | { ok: false; errors: FieldError[] } {
   const e: FieldError[] = [];
   if (isClosed(rfq, now)) return { ok: false, errors: [{ field: 'rfq', code: 'closed' }] };
   const price = num(i.unitPrice);

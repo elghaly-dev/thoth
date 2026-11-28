@@ -8,6 +8,7 @@
 // POST. Until a review server exists, every report is also kept in a local
 // queue (localStorage key below) that the /admin/reports screen reads.
 import { maskContacts } from './mask';
+import { cryptoRand } from './id';
 
 export const REPORT_REASONS = ['scam', 'prohibited', 'abuse', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
@@ -53,7 +54,7 @@ export function buildReport(
   reason: ReportReason | null,
   note: string,
   now: Date = new Date(),
-  rand: () => number = Math.random,
+  rand: () => number = cryptoRand,
 ): { ok: true; report: Report } | { ok: false; error: BuildError } {
   if (!target || !target.id || !target.kind) return { ok: false, error: 'target' };
   if (!isReason(reason)) return { ok: false, error: 'reason' };

@@ -9,7 +9,7 @@ import { maskContacts } from '../lib/mask';
 import { numbersMatch } from '../lib/numberlock';
 import { Button, MaskedText, SampleBadge, ScamCheckTag, VerifiedBadge } from '../components/ui';
 import { ReportButton } from '../components/Report';
-import { VoiceRecorder, type VoiceClip } from '../components/VoiceNote';
+import { VoiceRecorder, useRevokeVoiceUrls, type VoiceClip } from '../components/VoiceNote';
 
 type Local = Msg & { status?: 'pending' | 'delivered'; voice?: VoiceClip };
 
@@ -49,6 +49,11 @@ export function MessagesPage({ id }: { id?: string }) {
   const { setAssistantCtx } = useStore();
   const [filter, setFilter] = useState('');
   const [local, setLocal] = useState<Record<string, Local[]>>({});
+  const voiceUrls = useMemo(
+    () => Object.values(local).flatMap((msgs) => msgs.flatMap((m) => (m.voice?.url ? [m.voice.url] : []))),
+    [local],
+  );
+  useRevokeVoiceUrls(voiceUrls);
   const [draft, setDraft] = useState('');
   const [warn, setWarn] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
