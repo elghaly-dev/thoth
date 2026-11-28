@@ -11,6 +11,7 @@
 // part of any list below and are refused.
 import { maskContacts } from './mask';
 import type { KV } from './reports';
+import { cryptoRand } from './id';
 
 export type Party = 'india-buyer' | 'uae-supplier' | 'saudi-supplier';
 export const PARTIES: Party[] = ['india-buyer', 'uae-supplier', 'saudi-supplier'];
@@ -87,7 +88,7 @@ export const VERIFY_KEY = 'hathor.verifications';
 const FILE_OK = /\.(pdf|png|jpe?g)$/i;
 
 export function buildRequest(
-  party: Party, company: string, vatRegistered: boolean, docs: DocUpload[], now = new Date(), rand = Math.random,
+  party: Party, company: string, vatRegistered: boolean, docs: DocUpload[], now = new Date(), rand = cryptoRand,
 ): { ok: true; request: VerifyRequest } | { ok: false; errors: VerifyError[] } {
   const e: VerifyError[] = [];
   const allowed = DOCS[party];

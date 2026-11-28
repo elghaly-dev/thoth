@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { browserKV, buildReport, hasReported, loadReports, reportsEndpoint, setReportStatus, submitReport, type BuildError, type Report, type ReportReason, type ReportStatus, type ReportTarget } from './reports';
 
 export type AssistantContext = { kind: 'product' | 'rfq' | 'deal' | 'thread' | 'page'; id?: string; label: string } | null;
-export type Toast = { id: number; text: string };
+export type Toast = { id: string; text: string };
 
 type Store = {
   saved: Set<string>;
@@ -60,7 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toast = useCallback((text: string) => {
-    const id = Date.now() + Math.random();
+    const id = crypto.randomUUID();
     setToasts((t) => [...t, { id, text }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4000);
   }, []);

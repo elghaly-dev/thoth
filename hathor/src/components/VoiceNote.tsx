@@ -9,6 +9,32 @@ import { useI18n } from '../i18n';
 export const VOICE_MAX_SECONDS = 60;
 export type VoiceClip = { url: string; seconds: number; mime: string };
 
+// Revoke blob URLs when they are replaced or when the owner unmounts, so the
+// recording does not stay in memory after it leaves the page. A 0 ms delay
+// lets React Strict Mode remount reclaim the same URL before it is revoked.
+const pendingRevoke = new Map<string, ReturnType<typeof setTimeout>>();
+function holdUrl(url: string) {
+  const t = pendingRevoke.get(url);
+  if (t !== undefined) { clearTimeout(t); pendingRevoke.delete(url); }
+}
+function releaseUrl(url: string) {
+  const t = pendingRevoke.get(url);
+  if (t !== undefined) clearTimeout(t);
+  pendingRevoke.set(url, setTimeout(() => {
+    pendingRevoke.delete(url);
+    URL.revokeObjectURL(url);
+  }, 0));
+}
+
+export function useRevokeVoiceUrls(urls: readonly string[]) {
+  const key = urls.filter((u) => u.startsWith('blob:')).join('\0');
+  useEffect(() => {
+    const next = key ? key.split('\0') : [];
+    next.forEach(holdUrl);
+    return () => { next.forEach(releaseUrl); };
+  }, [key]);
+}
+
 export function VoiceRecorder({ onDone }: { onDone: (clip: VoiceClip) => void }) {
   const { t } = useI18n();
   const [rec, setRec] = useState<MediaRecorder | null>(null);
