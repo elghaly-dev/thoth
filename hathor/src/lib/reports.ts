@@ -8,6 +8,7 @@
 // POST. Until a review server exists, every report is also kept in a local
 // queue (localStorage key below) that the /admin/reports screen reads.
 import { maskContacts } from './mask';
+import { cryptoRand } from './id';
 
 export const REPORT_REASONS = ['scam', 'prohibited', 'abuse', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
@@ -53,7 +54,7 @@ export function buildReport(
   reason: ReportReason | null,
   note: string,
   now: Date = new Date(),
-  rand: () => number = Math.random,
+  rand: () => number = cryptoRand,
 ): { ok: true; report: Report } | { ok: false; error: BuildError } {
   if (!target || !target.id || !target.kind) return { ok: false, error: 'target' };
   if (!isReason(reason)) return { ok: false, error: 'reason' };
@@ -74,12 +75,24 @@ export function targetKey(t: Pick<ReportTarget, 'kind' | 'id'>): string {
   return `${t.kind}:${t.id}`;
 }
 
+const KINDS: readonly string[] = ['supplier', 'product', 'thread', 'message'];
+const STATUSES: readonly string[] = ['pending', 'reviewed', 'dismissed'];
+// A stored entry must have the shape the review screen renders; anything else
+// (a hand-edited entry, an older build's data) is left out.
+function isStoredReport(r: unknown): r is Report {
+  const x = r as Partial<Report> | null;
+  return !!x && typeof x.id === 'string' && isReason(x.reason) && STATUSES.includes(x.status as string)
+    && typeof x.createdAt === 'string' && !Number.isNaN(Date.parse(x.createdAt))
+    && !!x.target && KINDS.includes(x.target.kind) && typeof x.target.id === 'string' && typeof x.target.label === 'string'
+    && typeof x.note === 'string' && typeof x.sent === 'boolean';
+}
+
 export function loadReports(kv: KV | null): Report[] {
   if (!kv) return [];
   try {
     const raw = kv.getItem(STORAGE_KEY);
     const list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter((r) => r && typeof r.id === 'string' && isReason(r.reason)) : [];
+    return Array.isArray(list) ? list.filter(isStoredReport) : [];
   } catch {
     return [];
   }
