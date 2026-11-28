@@ -30,7 +30,7 @@ export const strings = {
 
   // Home
   'hero.kicker': { ar: 'موردون موثّقون · عروض أسعار · صفقات بلغتك', en: 'Verified suppliers · Quotes · Deals in your language' },
-  'hero.title': { ar: 'من موردي الهند والإمارات والسعودية والصين إلى مشتريك', en: 'From India, UAE, Saudi and China suppliers to your buyers' },
+  'hero.title': { ar: 'من موردي الشرق الأوسط وشمال أفريقيا والهند والصين إلى مشتريك', en: 'From MENA, India and China suppliers to your buyers' },
   'hero.tagline': {
     ar: 'اطلب عرض سعر مرة واحدة، وقارن عروض موردين موثّقين جنبًا إلى جنب، وأدر الصفقة كلها في مكان واحد.',
     en: 'Post one request, compare quotes from verified suppliers side by side, and run the whole deal in one place.',
