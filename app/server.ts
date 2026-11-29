@@ -129,20 +129,21 @@ const ai: GoogleGenAI | null = HAS_API_KEY
 // 2. Origin check on /api/*: a foreign Origin is refused, and so is a
 //    state-changing request (POST) with no Origin at all, so other sites
 //    and scripts cannot use this server as an open relay.
-// 3. Optional shared secret (THOTH_PROXY_SECRET, env only, name in
-//    .env.example): when set, /api/* requests must present it as the
+// 3. Required shared secret (THOTH_PROXY_SECRET, env only, name in
+//    .env.example): /api/* model requests must present it as the
 //    `x-thoth-proxy-secret` header, an `Authorization: Bearer` token,
 //    or a signed session cookie issued by POST /api/session only after
 //    the secret itself was presented (see server-security.ts). The secret
 //    never appears in client source or the bundle. When unset, the
-//    gate is off and the server logs a warning; the rate limit and
-//    same-origin check still apply.
+//    model routes are closed (503) and the server logs a warning, so
+//    the server's model key is never spent by an open proxy.
+//    /api/health and the static app still answer.
 
 const THOTH_PROXY_SECRET = process.env.THOTH_PROXY_SECRET || '';
 const HAS_PROXY_SECRET = THOTH_PROXY_SECRET.length > 0;
 if (!HAS_PROXY_SECRET) {
   console.warn(
-    'THOTH_PROXY_SECRET is not set. The proxy auth gate is off; /api/* relies on the per-IP rate limit and same-origin check. Set THOTH_PROXY_SECRET in the server environment to require it.'
+    'THOTH_PROXY_SECRET is not set. The model routes under /api/* are closed (503) until it is set in the server environment.'
   );
 }
 
@@ -169,13 +170,15 @@ function proxyGate(req: Request, res: Response): boolean {
     return false;
   }
 
-  if (HAS_PROXY_SECRET) {
-    if (presentedSecretMatches(req)) return true;
-    if (verifySessionToken(THOTH_PROXY_SECRET, readCookie(req.headers.cookie, SESSION_COOKIE))) return true;
-    res.status(401).json({ error: 'Proxy authentication required.' });
+  // Fail closed: with no proxy secret set, the model routes never run.
+  if (!HAS_PROXY_SECRET) {
+    res.status(503).json({ error: 'Model proxy is not configured.' });
     return false;
   }
-  return true;
+  if (presentedSecretMatches(req)) return true;
+  if (verifySessionToken(THOTH_PROXY_SECRET, readCookie(req.headers.cookie, SESSION_COOKIE))) return true;
+  res.status(401).json({ error: 'Proxy authentication required.' });
+  return false;
 }
 
 /** The proxy secret sent as `x-thoth-proxy-secret` or `Authorization: Bearer`. */
