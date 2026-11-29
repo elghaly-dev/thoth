@@ -62,7 +62,9 @@ const stub = http.createServer((req, res) => {
 await new Promise<void>((r) => stub.listen(0, '127.0.0.1', r));
 const stubPort = (stub.address() as AddressInfo).port;
 
-async function startServer(port: number): Promise<ChildProcess> {
+// Dummy proxy secret for the test server (not a real value). The model routes are closed without one.
+const PROXY = 'dummy-proxy-secret-not-real';
+async function startServer(port: number, secret: string = PROXY): Promise<ChildProcess> {
   const child = spawn(process.execPath, ['--import', 'tsx', 'server.ts'], {
     cwd: APP,
     env: {
@@ -72,7 +74,7 @@ async function startServer(port: number): Promise<ChildProcess> {
       PORT: String(port),
       GEMINI_API_KEY: 'dummy-test-key-not-real',
       GEMINI_API_BASE_URL: `http://127.0.0.1:${stubPort}`,
-      THOTH_PROXY_SECRET: '',
+      THOTH_PROXY_SECRET: secret,
       TRUST_PROXY_HOPS: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -92,7 +94,7 @@ const base = (port: number) => `http://127.0.0.1:${port}`;
 async function post(port: number, p: string, body: unknown, headers: Record<string, string> = {}) {
   const raw = typeof body === 'string' ? body : JSON.stringify(body);
   // Same-origin like the served page: the server refuses a POST without Origin.
-  const r = await fetch(base(port) + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: base(port), ...headers }, body: raw });
+  const r = await fetch(base(port) + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: base(port), 'x-thoth-proxy-secret': PROXY, ...headers }, body: raw });
   const text = await r.text();
   return { status: r.status, text, ct: r.headers.get('content-type') || '', res: r };
 }
@@ -134,7 +136,7 @@ try {
   const malformed = await post(P1, '/api/chat', '{"messages": [');
   check(malformed.status === 400 && malformed.text === '{"error":"Invalid request"}', `malformed JSON -> 400 (got ${malformed.status} ${malformed.text.slice(0, 80)})`);
 
-  const nf = await fetch(base(P1) + '/api/does-not-exist');
+  const nf = await fetch(base(P1) + '/api/does-not-exist', { headers: { 'x-thoth-proxy-secret': PROXY } });
   const nfText = await nf.text();
   check(nf.status === 404 && nfText === '{"error":"Not found"}', `GET unknown /api -> JSON 404 (got ${nf.status} ${nfText.slice(0, 60)})`);
   const nf2 = await post(P1, '/api/does-not-exist', {});
@@ -158,7 +160,7 @@ try {
     check((h.get('strict-transport-security') || '') === 'max-age=604800', `${label}: HSTS 1 week, no includeSubDomains`);
     check(!h.get('x-powered-by'), `${label}: no X-Powered-By`);
   }
-  const errR = await fetch(base(P1) + '/api/pitch', { method: 'POST', headers: { 'content-type': 'application/json', origin: base(P1) }, body: '{"product":"brass"}' });
+  const errR = await fetch(base(P1) + '/api/pitch', { method: 'POST', headers: { 'content-type': 'application/json', origin: base(P1), 'x-thoth-proxy-secret': PROXY }, body: '{"product":"brass"}' });
   check(errR.headers.get('x-content-type-options') === 'nosniff' && errR.headers.get('content-security-policy') === FA && (errR.headers.get('content-security-policy-report-only') || '').includes(FA), 'api error: security headers present');
 
   // Device language: <html lang/dir> from Accept-Language on the SPA shell.
@@ -193,6 +195,21 @@ try {
   check(statuses[20] === 429, `21st request in a minute -> 429, spoofed X-Forwarded-For ignored (got ${statuses[20]})`);
 } finally {
   s2.kill();
+}
+
+// ---- instance 3: no proxy secret -> the model routes are closed ----
+let stubHits = 0;
+stub.on('request', () => { stubHits++; });
+const P3 = 40000 + Math.floor(Math.random() * 500);
+const s3 = await startServer(P3, '');
+try {
+  const closed = await post(P3, '/api/chat', { messages: [{ role: 'user', content: 'STUB_OK hello' }], userLanguage: 'English' }, { 'x-thoth-proxy-secret': '' });
+  check(closed.status === 503 && closed.text === '{"error":"Model proxy is not configured."}', `no proxy secret: /api/chat -> 503 (got ${closed.status} ${closed.text.slice(0, 80)})`);
+  check(stubHits === 0, `no proxy secret: the provider is never called (calls: ${stubHits})`);
+  const health = await fetch(base(P3) + '/api/health');
+  check(health.status === 200, `no proxy secret: /api/health still answers (got ${health.status})`);
+} finally {
+  s3.kill();
   stub.close();
 }
 
