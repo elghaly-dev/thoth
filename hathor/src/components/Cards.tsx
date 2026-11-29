@@ -6,7 +6,7 @@ import { useStore } from '../lib/store';
 import { SUPPLIERS, byId, type Product, type Supplier } from '../data/sample';
 import { fmtMoney, fmtNumber } from '../lib/format';
 import { ProductArt } from './ProductArt';
-import { PremiumBadge, VerifiedBadge } from './ui';
+import { PremiumBadge, SampleBadge } from './ui';
 
 export function ProductCard({ p }: { p: Product }) {
   const { t, lang } = useI18n();
@@ -38,7 +38,7 @@ export function ProductCard({ p }: { p: Product }) {
         <h3 className="text-[1.02rem] font-semibold leading-snug text-ink-1" style={{ fontFamily: 'inherit' }}><bdi>{p.title[lang]}</bdi></h3>
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
           <span className="truncate"><bdi>{s.name[lang]}</bdi></span>
-          <VerifiedBadge level={s.level} short />
+          <SampleBadge />
         </div>
         <div className="mt-auto pt-2">
           <div className="text-xs text-ink-3">{t('product.from')}</div>
@@ -69,7 +69,7 @@ export function SupplierCard({ s }: { s: Supplier }) {
         </div>
         {s.premium && <PremiumBadge short />}
       </div>
-      <div className="mt-4"><VerifiedBadge level={s.level} date={s.verifiedOn} /></div>
+      <div className="mt-4"><SampleBadge /></div>
       <div className="mt-3 flex items-center gap-4 text-xs text-ink-2">
         <span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 text-lilac-400" aria-hidden="true" />{t('supplier.deals', { n: s.deals })}</span>
         <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5 text-lilac-400" aria-hidden="true" />{t('supplier.reply', { n: s.replyHours })}</span>
