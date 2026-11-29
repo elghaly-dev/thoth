@@ -1,6 +1,7 @@
 /**
  * Server hardening checks. Starts the real server.ts (production mode)
- * against a local stub of the provider API, with a dummy key, and checks:
+ * against a local stub of the provider API, with a dummy key and a dummy
+ * proxy secret, and checks:
  * - 20 requests/minute per client on /api/* (21st -> 429), and a spoofed
  *   X-Forwarded-For does not reset the count when TRUST_PROXY_HOPS=0;
  * - strict input validation (unknown fields, wrong types, oversize -> 400);
@@ -25,6 +26,9 @@ import type { AddressInfo } from 'node:net';
 
 const APP = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const LEAK = 'PROVIDER-INTERNAL-DETAIL-7f3a';
+// Production exits at startup without a proxy secret, so the test server
+// runs with a dummy one and presents it on every /api request.
+const TEST_PROXY_SECRET = 'test-proxy-' + Math.random().toString(36).slice(2);
 let checks = 0;
 const fails: string[] = [];
 const check = (ok: boolean, msg: string) => {
@@ -72,7 +76,7 @@ async function startServer(port: number): Promise<ChildProcess> {
       PORT: String(port),
       GEMINI_API_KEY: 'dummy-test-key-not-real',
       GEMINI_API_BASE_URL: `http://127.0.0.1:${stubPort}`,
-      THOTH_PROXY_SECRET: '',
+      THOTH_PROXY_SECRET: TEST_PROXY_SECRET,
       TRUST_PROXY_HOPS: '0',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -92,7 +96,7 @@ const base = (port: number) => `http://127.0.0.1:${port}`;
 async function post(port: number, p: string, body: unknown, headers: Record<string, string> = {}) {
   const raw = typeof body === 'string' ? body : JSON.stringify(body);
   // Same-origin like the served page: the server refuses a POST without Origin.
-  const r = await fetch(base(port) + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: base(port), ...headers }, body: raw });
+  const r = await fetch(base(port) + p, { method: 'POST', headers: { 'content-type': 'application/json', origin: base(port), 'x-thoth-proxy-secret': TEST_PROXY_SECRET, ...headers }, body: raw });
   const text = await r.text();
   return { status: r.status, text, ct: r.headers.get('content-type') || '', res: r };
 }
@@ -134,7 +138,7 @@ try {
   const malformed = await post(P1, '/api/chat', '{"messages": [');
   check(malformed.status === 400 && malformed.text === '{"error":"Invalid request"}', `malformed JSON -> 400 (got ${malformed.status} ${malformed.text.slice(0, 80)})`);
 
-  const nf = await fetch(base(P1) + '/api/does-not-exist');
+  const nf = await fetch(base(P1) + '/api/does-not-exist', { headers: { 'x-thoth-proxy-secret': TEST_PROXY_SECRET } });
   const nfText = await nf.text();
   check(nf.status === 404 && nfText === '{"error":"Not found"}', `GET unknown /api -> JSON 404 (got ${nf.status} ${nfText.slice(0, 60)})`);
   const nf2 = await post(P1, '/api/does-not-exist', {});
@@ -158,7 +162,7 @@ try {
     check((h.get('strict-transport-security') || '') === 'max-age=604800', `${label}: HSTS 1 week, no includeSubDomains`);
     check(!h.get('x-powered-by'), `${label}: no X-Powered-By`);
   }
-  const errR = await fetch(base(P1) + '/api/pitch', { method: 'POST', headers: { 'content-type': 'application/json', origin: base(P1) }, body: '{"product":"brass"}' });
+  const errR = await fetch(base(P1) + '/api/pitch', { method: 'POST', headers: { 'content-type': 'application/json', origin: base(P1), 'x-thoth-proxy-secret': TEST_PROXY_SECRET }, body: '{"product":"brass"}' });
   check(errR.headers.get('x-content-type-options') === 'nosniff' && errR.headers.get('content-security-policy') === FA && (errR.headers.get('content-security-policy-report-only') || '').includes(FA), 'api error: security headers present');
 
   // Device language: <html lang/dir> from Accept-Language on the SPA shell.
