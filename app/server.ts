@@ -125,24 +125,31 @@ const ai: GoogleGenAI | null = HAS_API_KEY
 
 // ---- Proxy protection: rate limit + auth gate ----
 // The model routes are a proxy for a paid key. Three layers:
-// 1. Per-IP rate limit on /api/* (60 requests per minute).
+// 1. Per-IP rate limit on /api/* (20 requests per minute).
 // 2. Origin check on /api/*: a foreign Origin is refused, and so is a
 //    state-changing request (POST) with no Origin at all, so other sites
 //    and scripts cannot use this server as an open relay.
-// 3. Optional shared secret (THOTH_PROXY_SECRET, env only, name in
+// 3. Shared secret (THOTH_PROXY_SECRET, env only, name in
 //    .env.example): when set, /api/* requests must present it as the
 //    `x-thoth-proxy-secret` header, an `Authorization: Bearer` token,
 //    or a signed session cookie issued by POST /api/session only after
 //    the secret itself was presented (see server-security.ts). The secret
-//    never appears in client source or the bundle. When unset, the
-//    gate is off and the server logs a warning; the rate limit and
+//    never appears in client source or the bundle. In production the
+//    server exits at startup when it is unset; in development the gate
+//    is off and the server logs a warning, and the rate limit and
 //    same-origin check still apply.
 
 const THOTH_PROXY_SECRET = process.env.THOTH_PROXY_SECRET || '';
 const HAS_PROXY_SECRET = THOTH_PROXY_SECRET.length > 0;
 if (!HAS_PROXY_SECRET) {
+  if (process.env.NODE_ENV === 'production') {
+    console.error(
+      'THOTH_PROXY_SECRET is not set. Refusing to start in production: set THOTH_PROXY_SECRET in the server environment.'
+    );
+    process.exit(1);
+  }
   console.warn(
-    'THOTH_PROXY_SECRET is not set. The proxy auth gate is off; /api/* relies on the per-IP rate limit and same-origin check. Set THOTH_PROXY_SECRET in the server environment to require it.'
+    'THOTH_PROXY_SECRET is not set. The proxy auth gate is off in development; /api/* relies on the per-IP rate limit and same-origin check. Set THOTH_PROXY_SECRET in the server environment to require it.'
   );
 }
 

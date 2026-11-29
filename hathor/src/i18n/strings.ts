@@ -55,7 +55,7 @@ export const strings = {
   'home.categories.all': { ar: 'كل الفئات', en: 'All categories' },
   'home.featured': { ar: 'منتجات مختارة', en: 'Featured products' },
   'home.featured.label': { ar: 'مميّز', en: 'Featured' },
-  'home.suppliers': { ar: 'موردون موثّقون', en: 'Verified suppliers' },
+  'home.suppliers': { ar: 'موردون', en: 'Suppliers' },
   'home.why': { ar: 'لماذا حتحور', en: 'Why Hathor' },
   'why.landed.t': { ar: 'التكلفة قبل أن تسأل', en: 'Cost before you ask' },
   'why.landed.d': { ar: 'سعر المنتج والشحن والجمارك كتقدير واضح المصدر، قبل أن تتفاوض.', en: 'Product, freight and duty as an estimate with its source, before you negotiate.' },
