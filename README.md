@@ -67,3 +67,7 @@ No secrets belong in this repo, the built bundle, or the README. The
 server refuses model requests with a clear 401 when the key is missing.
 If a model call fails, the app shows a clearly labelled error instead of
 a canned reply.
+
+## License
+
+MIT License — Copyright (c) 2026 Elghaly LLC. See [LICENSE](LICENSE).
