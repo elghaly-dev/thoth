@@ -334,7 +334,7 @@ export function mountApp(root, { engine, trace, manifest }) {
 
   const headerHtml = `
     <div class="ns-header">
-      ${theme.logo ? `<img class="ns-logo" src="${theme.logo}" alt="logo">` : ""}
+      ${safeLogoSrc(theme.logo) ? `<img class="ns-logo" src="${safeLogoSrc(theme.logo)}" alt="logo">` : ""}
       <div class="ns-title">${escapeHtml(manifest?.brand || net?.name || "neuro-san-web")}</div>
       ${engine.mockLLM
         ? `<div class="ns-llmbadge mock" title="The default router is a deterministic mock — it ignores the model name. Add a real key + router in ⚙ settings.">⚠ MOCK LLM — no real model</div>`
@@ -1654,6 +1654,17 @@ function updateRow(rows, ev) {
     }
     pre.textContent = json;
   }
+}
+
+// A manifest logo is used when it is an https URL, a relative (same-site) path, or a base64
+// PNG/JPEG/WebP/GIF data URL; any other scheme (javascript:, http:, …) or a protocol-relative
+// //host URL is dropped. The value is escaped either way.
+function safeLogoSrc(src) {
+  const s = String(src == null ? "" : src).trim();
+  if (!s || /[\u0000-\u001f\u007f]/.test(s)) return ""; // browsers drop tabs/newlines inside a URL scheme
+  const allowed = /^(https:\/\/|data:image\/(?:png|jpeg|webp|gif);base64,)/i.test(s) ||
+    (!/^[\\/]{2}/.test(s) && !/^[a-z][a-z0-9+.-]*:/i.test(s));
+  return allowed ? escapeHtml(s) : "";
 }
 
 function escapeHtml(s) {
