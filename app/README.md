@@ -73,3 +73,10 @@ Model requests go through a small server proxy (`server.ts`):
   never commit a value) to turn the gate on. The served page receives
   the secret as an HttpOnly cookie, so client code never sees it.
 - Unknown `/api/*` paths answer a JSON 404, never the app page.
+
+## Dependency notes
+
+`package.json` pins `ws` to `8.23.0` via `overrides` (GHSA-37g9-w4hg-h9qr)
+because `@google/genai` still pulls an older transitive `ws`. Remove that
+override once `@google/genai` depends on `ws` >= 8.23.0 — tracked in
+[#64](https://github.com/elghaly-dev/thoth/issues/64).
