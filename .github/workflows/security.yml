@@ -85,6 +85,8 @@ jobs:
                 if (typeof v === "string" && !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(v)) bad.push(k + ": " + n + " " + v);
             if (bad.length) { bad.forEach((b) => console.log("FAIL not exact: " + b)); process.exit(1); }
             console.log("PASS: every dependency is an exact version");'
+      - name: Lockfile entries must have resolved and integrity
+        run: node scripts/check-lockfile.mjs
       - name: Lockfile matches package.json
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: npm audit (any severity fails)
