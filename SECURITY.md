@@ -64,8 +64,9 @@ Elghaly LLC, 548 Market St, San Francisco, CA 94104, USA
   header from us and no `frame-ancestors` there. The server mode sends both.
 - The app loads its fonts from Google Fonts. The stylesheet changes per browser, so it cannot
   carry a sha256 pin; self-hosting the fonts would close this.
-- In server mode the proxy gate is off until `THOTH_PROXY_SECRET` is set; the rate limit and
-  same-origin check still apply. The proxy cookie proves only that the client loaded the page.
+- In server mode `THOTH_PROXY_SECRET` is required: production exits at startup when it is unset;
+  in development the model routes are closed (503) until it is set. The rate limit and
+  same-origin check apply on top. The proxy cookie proves only that the client loaded the page.
 - `frame-ancestors 'none'` in server mode also refuses the AI Studio preview frame.
 - `.well-known/assetlinks.json` still holds the placeholder until the Play Console certificate
   fingerprint is filled in.

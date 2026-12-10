@@ -1,4 +1,5 @@
 // sandbox.js — host side of the coded-tool sandbox (the ToolSandbox intrinsic).
+// Changed by agentic-web. See README.md in this folder for what changed.
 //
 // Spawns the worker (same-origin as the page, so it is trusted host glue) and
 // brokers requests to it. The worker is where untrusted tool code actually runs.
@@ -14,18 +15,19 @@ export class ToolSandbox {
   }
 
   // Fetch the coded-tool bundle source on the trusted host side (the worker has no
-  // network). If the publishing manifest declares a Subresource-Integrity digest
-  // (`coded_tools.integrity`, e.g. "sha384-…"), verify it and fail closed on
-  // mismatch — so a tampered or swapped peer bundle never runs.
+  // network). The publishing manifest must declare a Subresource-Integrity digest
+  // (`coded_tools.integrity`, e.g. "sha384-…"); a bundle without one is refused, and a
+  // mismatch fails closed — so a tampered or swapped peer bundle never runs.
   async _bundleSource(url, integrity) {
     if (!url) throw new Error("coded tool requested but no bundle URL is configured");
-    const cacheKey = integrity ? `${url}#${integrity}` : url;
+    if (!integrity) throw new Error(`coded-tool bundle ${url} has no integrity digest (coded_tools.integrity); refusing to run it`);
+    const cacheKey = `${url}#${integrity}`;
     if (this.bundles.has(cacheKey)) return this.bundles.get(cacheKey);
     const resp = await fetch(url);
     if (!resp.ok) throw new Error(`failed to fetch coded-tool bundle ${url}: ${resp.status}`);
     const code = await resp.text();
     assertNoExternalImports(code, url);
-    if (integrity) await verifyIntegrity(code, integrity, url);
+    await verifyIntegrity(code, integrity, url);
     this.bundles.set(cacheKey, code);
     return code;
   }

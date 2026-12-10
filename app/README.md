@@ -22,7 +22,7 @@ Copy `.env.example` to `.env` and fill in the values in your own
 environment. Never commit `.env`. The server reads these names:
 
 - `GEMINI_API_KEY`: required for the model routes.
-- `THOTH_PROXY_SECRET`: optional proxy gate (see below).
+- `THOTH_PROXY_SECRET`: required for the model routes (see below).
 - `TRUST_PROXY_HOPS`: how many reverse proxies sit in front of the
   server. Default `1` (one front end, as on Cloud Run). Use `0` when the
   server is exposed directly.
@@ -69,9 +69,12 @@ Model requests go through a small server proxy (`server.ts`):
   400.
 - Same-origin requests only, so other sites cannot use it as an open
   relay.
-- Optional shared secret: set `THOTH_PROXY_SECRET` in `.env` (name only,
-  never commit a value) to turn the gate on. The served page receives
-  the secret as an HttpOnly cookie, so client code never sees it.
+- Shared secret: set `THOTH_PROXY_SECRET` in `.env` (name only, never
+  commit a value). Production exits at startup without it. In
+  development, without it the model routes answer 503 and never call
+  the provider; `/api/health` and the static app still answer. The
+  served page receives the secret as an HttpOnly cookie, so client code
+  never sees it.
 - Unknown `/api/*` paths answer a JSON 404, never the app page.
 
 ## Dependency notes

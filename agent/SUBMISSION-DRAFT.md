@@ -24,10 +24,10 @@ Track 1 asks to agentify an existing website so that any agent, and any visitor 
 
 **Project name:** Ask Thoth: an open agentic helper for exporters
 
-**Tagline (one line):** A free, honest agent network that helps exporters pitch, translate and learn export basics, running in any browser on the visitor's own AI key.
+**Tagline (one line):** An honest agent network that helps exporters pitch, translate and learn export basics, running in any browser on the visitor's own model-provider key.
 
 **What it does**
-Thoth is a free helper for exporters, small or large, who want to reach buyers abroad. Ask Thoth puts it on the open agentic web. A front-desk agent answers questions about Thoth from the site's own published facts. It hands work to three specialists: a pitch writer that uses only the facts the exporter gives, a trade translator that adds nothing and reads back price, currency, units and Incoterm, and an export-basics explainer. Every agent follows Thoth's integrity charter: no invented certifications, HS codes and duty rates only as "candidates, verify", no promises of sales or clearance, scam warnings, and "check with a licensed customs broker". It runs in the visitor's browser on the provider and key they choose. Thoth pays for no LLM calls and stores nothing.
+Thoth is a helper for exporters, small or large, who want to reach buyers abroad. Ask Thoth puts it on the open agentic web. A front-desk agent answers questions about Thoth from the site's own published facts. It hands work to three specialists: a pitch writer that uses only the facts the exporter gives, a trade translator that adds nothing and reads back price, currency, units and Incoterm, and an export-basics explainer. Every agent follows Thoth's integrity charter: no invented certifications, HS codes and duty rates only as "candidates, verify", no promises of sales or clearance, scam warnings, and "check with a licensed customs broker". It runs in the visitor's browser on the model provider you choose, with the key you choose. Thoth pays for no LLM calls and stores nothing.
 
 **How we built it**
 Thoth's static site gained an `agent/` page that follows the Worldwide Agentic Web MVP spec, using the challenge's browser runtime unchanged. The network is a public `.hocon` built into `thoth_assistant.network.json`, with one read-only website action (`get_thoth_guide`) that serves the same facts the page shows. The charter lives in shared instructions, copied from Thoth's existing server prompts, so the agent and the full app follow the same rules.
