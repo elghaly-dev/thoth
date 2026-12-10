@@ -29,6 +29,7 @@
     "test:live-model": "tsx tests/live-model.ts",
     "licences": "node scripts/gen-licences.mjs",
     "test:licences": "node scripts/gen-licences.mjs --check",
+    "test:lockfile": "tsx tests/check-lockfile.ts",
     "test:a11y": "tsx tests/a11y-labels.ts",
     "test:byok": "node ../tools/check-byok-storage.mjs",
     "test:deal": "tsx tests/deal-minute.ts",
