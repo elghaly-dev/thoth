@@ -27,10 +27,13 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: app/package-lock.json
+      - name: Lockfile entries must have resolved and integrity
+        run: node scripts/check-lockfile.mjs
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Dependency audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
       - run: npm run test:licences   # public/licences.txt matches the shipped packages
+      - run: npm run test:lockfile   # inBundle may omit resolved/integrity; others must not
       - run: npm run lint
       - run: npm run build
       - run: npm run test:smoke
