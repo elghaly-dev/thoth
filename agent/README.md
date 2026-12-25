@@ -4,7 +4,7 @@ This folder makes Thoth an **open agentic website**, following the
 [Worldwide Agentic Web MVP spec](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md),
 for the Open Agentic Web Challenge (track 1: agentify an existing website).
 
-**Status: Draft. Not submitted. Not built yet (see "One step left").**
+**Status: Draft. Not submitted. The network file is built; the `bridge/` folder and discovery files are not (see "One step left").**
 
 ## What is here
 | File | What it is |
@@ -13,6 +13,7 @@ for the Open Agentic Web Challenge (track 1: agentify an existing website).
 | `thoth-page.js` | Thoth's public facts, copied from the rules in `app/server.ts`. The page renders them and the assistant reads them. |
 | `site-actions.js` | One read-only action, `get_thoth_guide`. Nothing on this page can change, order or send anything. |
 | `thoth_assistant.hocon` | The agent network: `thoth_front_desk` plus three specialists (`pitch_writer`, `trade_translator`, `export_basics`), all bound by Thoth's integrity charter |
+| `thoth_assistant.network.json` | The same network as JSON, which the manifest points to. Generated from the `.hocon` with this folder's own `runtime/hocon.js`. Regenerate it after every change to the `.hocon` |
 | `agent-manifest.json`, `links.json` | Public description of the network |
 | `site.js`, `assistant.css` | Mounts the assistant (from the challenge's template) |
 | `runtime/` | The browser runtime, Apache-2.0, from cognizant-ai-labs/agentic-web at commit `63a956c`. Thoth changes: `byok.js` never persists the visitor's key (tab sessionStorage only); provider-key messages say "Model settings" |
