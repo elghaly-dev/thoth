@@ -328,7 +328,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ========================================================================
 
-@fontsource/noto-sans-arabic 5.3.0
+@fontsource/noto-sans-arabic 5.3.1
 Licence: OFL-1.1
 
 Copyright 2022 The Noto Project Authors (https://github.com/notofonts/arabic)
